@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小婷的签名技术博客 | 数字证书 · 电子签名 · 量子签</title>
+  <meta name="description" content="丁小婷的个人技术博客，专注于IDaaS量子签、数字证书、电子签名与量子签名领域的深度内容分享。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-light: #818cf8;
+      --primary-dark: #3730a3;
+      --accent: #06b6d4;
+      --accent2: #8b5cf6;
+      --quantum: #10b981;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --gradient1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --gradient2: linear-gradient(135deg, #06b6d4 0%, #4f46e5 100%);
+      --gradient3: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    /* ===== NAV ===== */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-brand {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      background: var(--gradient2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+    .nav-links { display: flex; gap: 2rem; list-style: none; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--primary); }
+
+    /* ===== HERO ===== */
+    .hero {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6rem 2rem 4rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(79,70,229,0.3) 0%, transparent 70%);
+      top: -100px; left: -100px;
+      animation: pulse 6s ease-in-out infinite;
+    }
+    .hero::after {
+      content: '';
+      position: absolute;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(6,182,212,0.25) 0%, transparent 70%);
+      bottom: -50px; right: -50px;
+      animation: pulse 8s ease-in-out infinite reverse;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 0.7; }
+      50% { transform: scale(1.2); opacity: 1; }
+    }
+
+    .particles {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    .particle {
+      position: absolute;
+      width: 2px; height: 2px;
+      background: rgba(255,255,255,0.4);
+      border-radius: 50%;
+      animation: float linear infinite;
+    }
+    @keyframes float {
+      from { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      to { transform: translateY(-10vh) rotate(720deg); opacity: 0; }
+    }
+
+    .hero-content { position: relative; z-index: 1; max-width: 700px; }
+    .hero-avatar {
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      background: var(--gradient2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.5rem;
+      margin: 0 auto 1.5rem;
+      box-shadow: 0 0 40px rgba(79,70,229,0.6);
+      animation: avatarGlow 3s ease-in-out infinite;
+    }
+    @keyframes avatarGlow {
+      0%, 100% { box-shadow: 0 0 40px rgba(79,70,229,0.6); }
+      50% { box-shadow: 0 0 60px rgba(6,182,212,0.8); }
+    }
+    .hero-tag {
+      display: inline-block;
+      background: rgba(79,70,229,0.3);
+      border: 1px solid rgba(129,140,248,0.4);
+      color: #a5b4fc;
+      padding: 0.3rem 1rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      margin-bottom: 1rem;
+    }
+    .hero h1 {
+      font-family: 'Noto Serif SC', serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      color: #fff;
+      margin-bottom: 1rem;
+      line-height: 1.2;
+    }
+    .hero h1 span {
+      background: linear-gradient(90deg, #818cf8, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      color: rgba(255,255,255,0.7);
+      font-size: 1.05rem;
+      margin-bottom: 2rem;
+      max-width: 500px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .hero-btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      padding: 0.75rem 2rem;
+      border-radius: 50px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.3s;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary {
+      background: var(--gradient2);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(79,70,229,0.4);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(79,70,229,0.5); }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+    }
+    .btn-outline:hover { background: rgba(255,255,255,0.1); transform: translateY(-2px); }
+
+    .hero-stats {
+      display: flex;
+      gap: 3rem;
+      justify-content: center;
+      margin-top: 3rem;
+      flex-wrap: wrap;
+    }
+    .stat { text-align: center; }
+    .stat-num {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #fff;
+      display: block;
+      background: linear-gradient(90deg, #818cf8, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .stat-label { color: rgba(255,255,255,0.5); font-size: 0.8rem; }
+
+    /* ===== SECTION ===== */
+    section { padding: 5rem 2rem; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .section-header { text-align: center; margin-bottom: 3.5rem; }
+    .section-tag {
+      display: inline-block;
+      padding: 0.25rem 0.8rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+    .section-header h2 {
+      font-family: 'Noto Serif SC', serif;
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      margin-bottom: 0.75rem;
+    }
+    .section-header p { color: var(--text-muted); max-width: 500px; margin: 0 auto; }
+    .divider {
+      width: 50px; height: 3px;
+      background: var(--gradient2);
+      border-radius: 3px;
+      margin: 1rem auto 0;
+    }
+
+    /* ===== TOPICS ===== */
+    .topics { background: var(--bg); }
+    .topics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2rem;
+    }
+    .topic-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 2.5rem;
+      border: 1px solid var(--border);
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .topic-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+    }
+    .topic-card.cert::before { background: var(--gradient1); }
+    .topic-card.sign::before { background: var(--gradient2); }
+    .topic-card.quantum::before { background: var(--gradient3); }
+    .topic-card:hover { transform: translateY(-6px); box-shadow: 0 20px 50px rgba(0,0,0,0.1); }
+    .topic-icon {
+      width: 60px; height: 60px;
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem;
+      margin-bottom: 1.5rem;
+    }
+    .cert .topic-icon { background: linear-gradient(135deg, #667eea22, #764ba222); }
+    .sign .topic-icon { background: linear-gradient(135deg, #06b6d422, #4f46e522); }
+    .quantum .topic-icon { background: linear-gradient(135deg, #10b98122, #06b6d422); }
+    .topic-card h3 {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 1.3rem;
+      margin-bottom: 0.75rem;
+    }
+    .topic-card p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    .topic-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .tag {
+      padding: 0.2rem 0.7rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    /* ===== ARTICLES ===== */
+    .articles { background: #fff; }
+    .articles-list { display: flex; flex-direction: column; gap: 1.5rem; }
+    .article-card {
+      background: var(--bg);
+      border-radius: 16px;
+      padding: 1.75rem 2rem;
+      border: 1px solid var(--border);
+      display: flex;
+      gap: 1.5rem;
+      align-items: flex-start;
+      transition: all 0.25s;
+      text-decoration: none;
+      color: inherit;
+    }
+    .article-card:hover { border-color: var(--primary-light); transform: translateX(4px); background: #fff; box-shadow: 0 4px 20px rgba(79,70,229,0.08); }
+    .article-num {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--border);
+      min-width: 3rem;
+      line-height: 1;
+      font-family: 'Noto Serif SC', serif;
+    }
+    .article-info { flex: 1; }
+    .article-meta {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .article-cat {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.15rem 0.6rem;
+      border-radius: 10px;
+      letter-spacing: 0.05em;
+    }
+    .cat-cert { background: #ede9fe; color: #7c3aed; }
+    .cat-sign { background: #e0f2fe; color: #0369a1; }
+    .cat-quantum { background: #d1fae5; color: #065f46; }
+    .cat-5g { background: #fef3c7; color: #92400e; }
+    .article-date { font-size: 0.8rem; color: var(--text-muted); }
+    .article-info h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      transition: color 0.2s;
+    }
+    .article-card:hover .article-info h3 { color: var(--primary); }
+    .article-info p { font-size: 0.875rem; color: var(--text-muted); }
+    .article-arrow { color: var(--text-muted); font-size: 1.2rem; align-self: center; transition: transform 0.2s; }
+    .article-card:hover .article-arrow { transform: translateX(4px); color: var(--primary); }
+
+    /* ===== KNOWLEDGE MAP ===== */
+    .knowledge { background: var(--bg); }
+    .km-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+    .km-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 1.75rem;
+      border: 1px solid var(--border);
+    }
+    .km-card h4 {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    .km-items { list-style: none; }
+    .km-items li {
+      padding: 0.45rem 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .km-items li:last-child { border-bottom: none; }
+    .km-items li::before {
+      content: '→';
+      color: var(--primary-light);
+      font-size: 0.8rem;
+    }
+
+    /* ===== TIMELINE ===== */
+    .timeline-section { background: #fff; }
+    .timeline { position: relative; max-width: 700px; margin: 0 auto; }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 20px;
+      top: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--primary), var(--accent), var(--quantum));
+    }
+    .tl-item {
+      display: flex;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+      position: relative;
+    }
+    .tl-dot {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: var(--card);
+      border: 2px solid var(--primary-light);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      z-index: 1;
+    }
+    .tl-content {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      border: 1px solid var(--border);
+      flex: 1;
+    }
+    .tl-content h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.35rem; }
+    .tl-content p { font-size: 0.8rem; color: var(--text-muted); }
+    .tl-year {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: #ede9fe;
+      padding: 0.1rem 0.5rem;
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+      display: inline-block;
+    }
+
+    /* ===== ABOUT ===== */
+    .about { background: linear-gradient(135deg, #0f0c29, #302b63); color: #fff; }
+    .about-inner {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 4rem;
+      align-items: center;
+    }
+    .about-avatar-wrap { text-align: center; }
+    .about-avatar {
+      width: 150px; height: 150px;
+      border-radius: 50%;
+      background: var(--gradient2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 4rem;
+      margin: 0 auto 1rem;
+      box-shadow: 0 0 60px rgba(79,70,229,0.5);
+    }
+    .about-name {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 1.4rem;
+      margin-bottom: 0.3rem;
+    }
+    .about-title { color: rgba(255,255,255,0.6); font-size: 0.9rem; }
+    .about-bio { color: rgba(255,255,255,0.8); margin-bottom: 2rem; font-size: 0.95rem; line-height: 1.9; }
+    .about-skills { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    .skill-badge {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: rgba(255,255,255,0.8);
+      padding: 0.3rem 0.9rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+    }
+
+    /* ===== FOOTER ===== */
+    footer {
+      background: #0f0c29;
+      color: rgba(255,255,255,0.5);
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.85rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+    footer a { color: #818cf8; text-decoration: none; }
+
+    /* ===== SCROLL REVEAL ===== */
+    .reveal { opacity: 0; transform: translateY(30px); transition: all 0.6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ===== MOBILE ===== */
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .about-inner { grid-template-columns: 1fr; gap: 2rem; }
+      .hero-stats { gap: 1.5rem; }
+      .article-card { flex-direction: column; gap: 0.75rem; }
+      .article-num { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-brand">✍️ 小婷的博客</a>
+  <ul class="nav-links">
+    <li><a href="#topics">主题</a></li>
+    <li><a href="#articles">文章</a></li>
+    <li><a href="#knowledge">知识图谱</a></li>
+    <li><a href="#evolution">发展历程</a></li>
+    <li><a href="#about">关于我</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="particles" id="particles"></div>
+  <div class="hero-content">
+    <div class="hero-avatar">✍️</div>
+    <div class="hero-tag">🔐 数字安全 · 签名技术</div>
+    <h1>探索<span>数字信任</span>的<br/>边界与未来</h1>
+    <p>深耕电子签名领域，从传统数字证书到量子安全签名，与你一起解读签名技术的演进脉络。</p>
+    <div class="hero-btns">
+      <a href="#articles" class="btn btn-primary">📖 浏览文章</a>
+      <a href="#about" class="btn btn-outline">👋 了解作者</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat">
+        <span class="stat-num">3+</span>
+        <span class="stat-label">技术方向</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">12</span>
+        <span class="stat-label">深度文章</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">5G</span>
+        <span class="stat-label">快签产品</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOPICS -->
+<section class="topics" id="topics">
+  <div class="container">
+    <div class="section-header reveal">
+      <div class="section-tag" style="background:#ede9fe;color:#7c3aed;">核心主题</div>
+      <h2>三大技术方向</h2>
+      <p>从底层密码学到前沿量子安全，系统梳理签名技术全貌</p>
+      <div class="divider"></div>
+    </div>
+    <div class="topics-grid">
+      <div class="topic-card cert reveal">
+        <div class="topic-icon">🔏</div>
+        <h3>数字证书</h3>
+        <p>PKI 体系的核心基础设施，X.509 标准、CA 机构的运作机制，证书的生命周期管理与信任链构建。</p>
+        <div class="topic-tags">
+          <span class="tag">PKI</span>
+          <span class="tag">X.509</span>
+          <span class="tag">CA/RA</span>
+          <span class="tag">CRL/OCSP</span>
+          <span class="tag">RSA/ECC</span>
+        </div>
+      </div>
+      <div class="topic-card sign reveal">
+        <div class="topic-icon">📝</div>
+        <h3>电子签名</h3>
+        <p>从法律效力到技术实现，覆盖《电子签名法》合规要点、IDaaS量子签产品实践与签名场景深度解析。</p>
+        <div class="topic-tags">
+          <span class="tag">电子签名法</span>
+          <span class="tag">IDaaS量子签</span>
+          <span class="tag">意愿认证</span>
+          <span class="tag">时间戳</span>
+          <span class="tag">存证</span>
+        </div>
+      </div>
+      <div class="topic-card quantum reveal">
+        <div class="topic-icon">⚛️</div>
+        <h3>量子签名</h3>
+        <p>量子计算对传统密码体系的冲击，后量子密码学（PQC）标准进展，量子密钥分发（QKD）与量子安全签名前瞻。</p>
+        <div class="topic-tags">
+          <span class="tag">后量子密码</span>
+          <span class="tag">CRYSTALS-Dilithium</span>
+          <span class="tag">QKD</span>
+          <span class="tag">NIST PQC</span>
+          <span class="tag">抗量子迁移</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARTICLES -->
+<section class="articles" id="articles">
+  <div class="container">
+    <div class="section-header reveal">
+      <div class="section-tag" style="background:#e0f2fe;color:#0369a1;">深度文章</div>
+      <h2>精选技术文章</h2>
+      <p>深入浅出，结合实际产品经验，分享签名技术的核心知识</p>
+      <div class="divider"></div>
+    </div>
+    <div class="articles-list">
+
+      <a href="article-cert-intro.html" class="article-card reveal">
+        <div class="article-num">01</div>
+        <div class="article-info">
+          <div class="article-meta">
+            <span class="article-cat cat-cert">数字证书</span>
+            <span class="article-date">2026-03-01</span>
+          </div>
+          <h3>数字证书完全指南：从 PKI 到信任链的全面解析</h3>
+          <p>深入解读 X.509 证书结构、CA 层级体系与证书生命周期，带你建立完整的 PKI 知识体系。</p>
+        </div>
+        <div class="article-arrow">→</div>
+      </a>
+
+      <a href="article-sign-law.html" class="article-card reveal">
+        <div class="article-num">02</div>
+        <div class="article-info">
+          <div class="article-meta">
+            <span class="article-cat cat-sign">电子签名</span>
+            <span class="article-date">2026-03-05</span>
+          </div>
+          <h3>电子签名的法律效力：《电子签名法》核心条款深度解读</h3>
+          <p>梳理中国《电子签名法》关键条款，解析可靠电子签名的四大要件，以及不同签名类型的法律效力差异。</p>
+        </div>
+        <div class="article-arrow">→</div>
+      </a>
+
+      <a href="article-5g-sign.html" class="article-card reveal">
+        <div class="article-num">03</div>
+        <div class="article-info">
+          <div class="article-meta">
+            <span class="article-cat cat-5g">IDaaS量子签</span>
+            <span class="article-date">2026-03-10</span>
+          </div>
+          <h3>IDaaS量子签产品实践：高速网络时代的电子签名架构演进</h3>
+          <p>结合5G低延时、高并发特性，探讨电子签名产品在5G时代的技术架构优化与用户体验升级。</p>
+        </div>
+        <div class="article-arrow">→</div>
+      </a>
+
+      <a href="article-timestamp.html" class="article-card reveal">
+        <div class="article-num">04</div>
+        <div class="article-info">
+          <div class="article-meta">
+            <span class="article-cat cat-cert">数字证书</span>
+            <span class="article-date">2026-03-14</span>
+          </div>
+          <h3>可信时间戳：电子签名不可篡改性的关键技术支撑</h3>
+          <p>详解 RFC 3161 可信时间戳协议，分析时间戳在电子合同中的法律意义与技术实现路径。</p>
+        </div>
+        <div class="article-arrow">→</div>
+      </a>
+
+      <a href="article-quantum-threat.html" class="article-card reveal">
+        <div class="article-num">05</div>
+        <div class="article-info">
+          <div class="article-meta">
+            <span class="article-cat cat-quantum">量子签名</span>
+            <span class="article-date">2026-03-18</span>
+          </div>
+          <h3>量子威胁来袭：RSA 和 ECC 还能用多久？</h3>
+          <p>深度分析量子计算（Shor 算法）对 RSA/ECC 的破解威胁，解读"现在截获、未来解密"的安全风险。</p>
+        </div>
+        <div class="article-arrow">→</div>
+      </a>
+
+      <a href="article-pqc.html" class="article-card reveal">
+        <div class="article-num">06</div>
+        <div class="article-info">
+          <div class="article-meta">
+            <span class="article-cat cat-quantum">量子签名</span>
+            <span class="article-date">2026-03-22</span>
+          </div>
+          <h3>后量子密码学（PQC）：NIST 标准化进程与签名算法详解</h3>
+          <p>全面梳理 NIST PQC 标准化结果，重点解析 CRYSTALS-Dilithium 格密码签名算法的工作原理。</p>
+        </div>
+        <div class="article-arrow">→</div>
+      </a>
+
+      <a href="article-migration.html" class="article-card reveal">
+        <div class="article-num">07</div>
+        <div class="article-info">
+          <div class="article-meta">
+            <span class="article-cat cat-5g">IDaaS量子签</span>
+            <span class="article-date">2026-03-26</span>
+          </div>
+          <h3>传统电子签名向抗量子迁移的路径规划</h3>
+          <p>面向产品经理和架构师，提供从现有 PKI 体系平滑迁移到后量子签名的策略与实施路线图。</p>
+        </div>
+        <div class="article-arrow">→</div>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+<!-- KNOWLEDGE MAP -->
+<section class="knowledge" id="knowledge">
+  <div class="container">
+    <div class="section-header reveal">
+      <div class="section-tag" style="background:#d1fae5;color:#065f46;">知识图谱</div>
+      <h2>签名技术知识体系</h2>
+      <p>系统梳理各领域核心概念，构建完整的知识框架</p>
+      <div class="divider"></div>
+    </div>
+    <div class="km-grid">
+      <div class="km-card reveal">
+        <h4>🔏 数字证书体系</h4>
+        <ul class="km-items">
+          <li>X.509 v3 证书结构</li>
+          <li>PKI 信任链与 CA 层级</li>
+          <li>证书申请流程（CSR）</li>
+          <li>CRL 与 OCSP 吊销机制</li>
+          <li>EV / OV / DV 证书分级</li>
+          <li>国密 SM2 证书（GM/T 0015）</li>
+        </ul>
+      </div>
+      <div class="km-card reveal">
+        <h4>📝 电子签名技术</h4>
+        <ul class="km-items">
+          <li>签名算法：RSA / ECDSA / SM2</li>
+          <li>哈希算法：SHA-256 / SM3</li>
+          <li>可信时间戳（RFC 3161）</li>
+          <li>长期签名格式（XAdES/PAdES）</li>
+          <li>意愿认证与活体检测</li>
+          <li>电子合同存证上链</li>
+        </ul>
+      </div>
+      <div class="km-card reveal">
+        <h4>⚛️ 量子安全签名</h4>
+        <ul class="km-items">
+          <li>Shor 算法威胁模型</li>
+          <li>格密码（Lattice）基础</li>
+          <li>CRYSTALS-Dilithium 签名</li>
+          <li>FALCON / SPHINCS+ 算法</li>
+          <li>量子密钥分发（QKD）</li>
+          <li>混合签名过渡策略</li>
+        </ul>
+      </div>
+      <div class="km-card reveal">
+        <h4>⚖️ 合规与法律</h4>
+        <ul class="km-items">
+          <li>中国《电子签名法》</li>
+          <li>欧盟 eIDAS 标准</li>
+          <li>可靠电子签名四要件</li>
+          <li>电子证据与司法认可</li>
+          <li>跨境电子签名互认</li>
+          <li>数据安全与隐私合规</li>
+        </ul>
+      </div>
+      <div class="km-card reveal">
+        <h4>🏭 产品与架构</h4>
+        <ul class="km-items">
+          <li>IDaaS量子签产品架构</li>
+          <li>签名服务 SaaS 化设计</li>
+          <li>高并发签名性能优化</li>
+          <li>HSM 硬件安全模块</li>
+          <li>签名 SDK 集成方案</li>
+          <li>零信任签名架构</li>
+        </ul>
+      </div>
+      <div class="km-card reveal">
+        <h4>🔮 前沿趋势</h4>
+        <ul class="km-items">
+          <li>AI 生成内容签名溯源</li>
+          <li>Web3 去中心化身份（DID）</li>
+          <li>区块链存证与签名</li>
+          <li>生物特征签名融合</li>
+          <li>抗量子迁移路线图</li>
+          <li>数字人民币签名场景</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section class="timeline-section" id="evolution">
+  <div class="container">
+    <div class="section-header reveal">
+      <div class="section-tag" style="background:#fef3c7;color:#92400e;">发展历程</div>
+      <h2>签名技术演进时间轴</h2>
+      <p>从纸质签名到量子安全，见证数字信任的历史变迁</p>
+      <div class="divider"></div>
+    </div>
+    <div class="timeline">
+      <div class="tl-item reveal">
+        <div class="tl-dot">📜</div>
+        <div class="tl-content">
+          <span class="tl-year">1976</span>
+          <h4>公钥密码学诞生</h4>
+          <p>Diffie-Hellman 提出公钥密码概念，奠定数字签名的数学基础。</p>
+        </div>
+      </div>
+      <div class="tl-item reveal">
+        <div class="tl-dot">🔐</div>
+        <div class="tl-content">
+          <span class="tl-year">1991</span>
+          <h4>PGP 电子邮件签名</h4>
+          <p>Phil Zimmermann 发布 PGP，首次将数字签名带入大众视野。</p>
+        </div>
+      </div>
+      <div class="tl-item reveal">
+        <div class="tl-dot">🏛️</div>
+        <div class="tl-content">
+          <span class="tl-year">2004</span>
+          <h4>中国《电子签名法》颁布</h4>
+          <p>确立电子签名法律效力，推动中国电子商务与政务数字化进程。</p>
+        </div>
+      </div>
+      <div class="tl-item reveal">
+        <div class="tl-dot">📱</div>
+        <div class="tl-content">
+          <span class="tl-year">2015</span>
+          <h4>移动端电子签名普及</h4>
+          <p>智能手机普及带动手写签名、人脸识别等移动签名形式快速发展。</p>
+        </div>
+      </div>
+      <div class="tl-item reveal">
+        <div class="tl-dot">📡</div>
+        <div class="tl-content">
+          <span class="tl-year">2020</span>
+          <h4>5G 时代电子签名升级</h4>
+          <p>5G 网络低延时特性驱动电子签名向实时化、场景化方向演进，IDaaS量子签产品应运而生。</p>
+        </div>
+      </div>
+      <div class="tl-item reveal">
+        <div class="tl-dot">⚛️</div>
+        <div class="tl-content">
+          <span class="tl-year">2024</span>
+          <h4>NIST 发布后量子密码标准</h4>
+          <p>NIST 正式发布 ML-DSA（CRYSTALS-Dilithium）等后量子签名标准，开启量子安全迁移新纪元。</p>
+        </div>
+      </div>
+      <div class="tl-item reveal">
+        <div class="tl-dot">🚀</div>
+        <div class="tl-content">
+          <span class="tl-year">未来</span>
+          <h4>量子安全 × AI 融合签名</h4>
+          <p>后量子密码 + AI 内容溯源 + 去中心化身份，构建下一代数字信任基础设施。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="about" id="about">
+  <div class="container">
+    <div class="about-inner">
+      <div class="about-avatar-wrap reveal">
+        <div class="about-avatar">👩‍💻</div>
+        <div class="about-name">丁小婷</div>
+        <div class="about-title">IDaaS量子签产品经理 · 数字安全研究者</div>
+      </div>
+      <div class="reveal">
+        <div class="section-tag" style="background:rgba(129,140,248,0.2);color:#a5b4fc;display:inline-block;margin-bottom:1rem;">关于我</div>
+        <p class="about-bio">
+          你好！我是丁小婷，专注于电子签名与数字信任基础设施领域的产品人。目前负责IDaaS量子签产品的研发与运营，致力于让签名服务更快、更安全、更普惠。<br/><br/>
+          这个博客是我的技术思考记录地，内容覆盖数字证书体系、电子签名合规实践、以及面向未来的量子安全签名技术。希望通过系统性的知识梳理，帮助更多人理解"数字信任"这件事。
+        </p>
+        <div class="about-skills">
+          <span class="skill-badge">🔐 PKI / 数字证书</span>
+          <span class="skill-badge">📝 电子签名</span>
+          <span class="skill-badge">⚛️ 后量子密码</span>
+          <span class="skill-badge">🌐 IDaaS量子签</span>
+          <span class="skill-badge">⚖️ 合规治理</span>
+          <span class="skill-badge">🏛️ 密码学</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2026 丁小婷的签名技术博客 · 专注数字证书、电子签名与量子安全</p>
+  <p style="margin-top:0.5rem;">用知识构建数字信任 🔐 | 欢迎交流探讨</p>
+</footer>
+
+<script>
+  // Particles
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (Math.random() * 15 + 10) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    p.style.width = p.style.height = (Math.random() * 3 + 1) + 'px';
+    container.appendChild(p);
+  }
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 80);
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(r => observer.observe(r));
+
+  // Smooth scroll
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+</script>
+
+</body>
+</html>
